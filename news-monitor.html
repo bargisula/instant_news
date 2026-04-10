@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>財經新聞監控中心</title>
+  <style>
+    :root {
+      --bg:      #05080f;
+      --bg2:     #080d18;
+      --bg3:     #0b1220;
+      --border:  #162035;
+      --accent:  #00bcd4;
+      --text:    #b8ccdc;
+      --dim:     #3d5570;
+      --red:     #f03050;
+      --amber:   #ffaa00;
+      --purple:  #7c4dff;
+      --green:   #00e676;
+      --leon-c:  #00bcd4;
+      --nian-c:  #ffaa00;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html,body{height:100%;overflow:hidden;}
+    body{
+      background:var(--bg);
+      color:var(--text);
+      font-family:'Segoe UI','Microsoft JhengHei',sans-serif;
+      display:flex;flex-direction:column;
+    }
+
+    /* ── Header ── */
+    .hdr{
+      height:44px;flex-shrink:0;
+      background:linear-gradient(90deg,#030610 0%,#060e1a 50%,#030610 100%);
+      border-bottom:1px solid #0e1e30;
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 14px;gap:12px;
+    }
+    .hdr-left{display:flex;align-items:center;gap:12px;}
+    .live-badge{
+      display:flex;align-items:center;gap:6px;
+      font-size:10px;font-weight:900;letter-spacing:2px;color:var(--red);
+    }
+    .live-pulse{
+      width:8px;height:8px;border-radius:50%;background:var(--red);
+      animation:livepulse 1.4s ease-in-out infinite;
+    }
+    @keyframes livepulse{
+      0%,100%{box-shadow:0 0 0 0 rgba(240,48,80,.6);}
+      50%{box-shadow:0 0 0 5px rgba(240,48,80,0);}
+    }
+    .hdr-title{
+      font-size:14px;font-weight:700;color:var(--accent);letter-spacing:2px;
+    }
+    .hdr-sep{width:1px;height:16px;background:var(--border);}
+
+    /* Tab buttons */
+    .tab-btns{display:flex;gap:3px;background:rgba(0,0,0,.3);border-radius:5px;padding:3px;}
+    .tab-btn{
+      padding:4px 14px;border-radius:3px;border:none;cursor:pointer;
+      font-size:10px;font-weight:700;letter-spacing:1.5px;
+      background:transparent;color:var(--dim);transition:.2s;font-family:inherit;
+    }
+    .tab-btn.active{background:var(--bg3);color:var(--accent);border:1px solid var(--border);}
+    .tab-btn:not(.active):hover{color:var(--text);}
+
+    .hdr-right{display:flex;align-items:center;gap:14px;}
+    #clock{font-family:'Courier New',monospace;color:var(--accent);font-size:12px;letter-spacing:1px;}
+    .hdr-stat{font-size:10px;color:var(--dim);}
+    .cfg-btn{
+      background:transparent;border:1px solid var(--border);color:var(--dim);
+      padding:4px 10px;border-radius:3px;font-size:10px;cursor:pointer;
+      letter-spacing:1px;transition:.2s;font-family:inherit;
+    }
+    .cfg-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+    /* ── Ticker ── */
+    .ticker{
+      height:28px;flex-shrink:0;display:flex;align-items:center;
+      background:#0a0208;border-bottom:1px solid rgba(240,48,80,.15);overflow:hidden;
+    }
+    .ticker-tag{
+      background:var(--red);color:#fff;font-size:9px;font-weight:900;
+      letter-spacing:2px;padding:0 10px;height:100%;display:flex;align-items:center;flex-shrink:0;
+    }
+    .ticker-body{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;}
+    .ticker-track{
+      display:flex;white-space:nowrap;
+      animation:scrollleft 100s linear infinite;
+    }
+    .ticker-track:hover{animation-play-state:paused;}
+    .tick-i{padding:0 30px;font-size:11px;color:#ffe600;font-weight:700;}
+    .tick-i b{color:var(--red);margin-right:5px;font-size:9px;font-weight:900;}
+    @keyframes scrollleft{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+    /* ── Tab content wrapper ── */
+    .tab-content{display:none;flex:1;overflow:hidden;flex-direction:column;}
+    .tab-content.active{display:flex;}
+
+    /* ══════════════════════════════════════
+       LIVE TAB
+    ══════════════════════════════════════ */
+    .live-layout{
+      flex:1;display:flex;gap:4px;padding:4px;overflow:hidden;min-height:0;
+    }
+
+    /* Left column */
+    .left-col{
+      width:40%;display:flex;flex-direction:column;gap:4px;min-height:0;flex-shrink:0;
+    }
+    .news-row{display:flex;gap:4px;height:42%;flex-shrink:0;}
+    .yt-area{flex:1;display:flex;flex-direction:column;min-height:0;}
+
+    /* Video panels */
+    .vpanel{
+      position:relative;background:#020509;border-radius:5px;overflow:hidden;flex:1;
+      border-top:2px solid var(--panel-top,var(--red));
+    }
+    .vpanel iframe{width:100%;height:100%;border:none;display:block;}
+    .plabel{
+      position:absolute;top:8px;left:8px;z-index:10;pointer-events:none;
+      background:rgba(2,5,9,.82);backdrop-filter:blur(6px);
+      border:1px solid rgba(255,255,255,.08);border-radius:20px;
+      padding:3px 9px 3px 7px;font-size:9px;font-weight:700;color:#ccdae8;
+      display:flex;align-items:center;gap:5px;letter-spacing:.5px;
+    }
+    .pdot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+    .pdot.live{background:var(--red);animation:blink 1.2s ease-in-out infinite;}
+    .pdot.yt{background:var(--amber);}
+    @keyframes blink{0%,100%{opacity:1;}50%{opacity:.25;}}
+
+    /* YT tab switcher */
+    .yt-tabs{
+      display:flex;gap:0;flex-shrink:0;
+      background:var(--bg2);border-bottom:1px solid var(--border);
+      overflow-x:auto;scrollbar-width:none;
+    }
+    .yt-tabs::-webkit-scrollbar{display:none;}
+    .yt-tab{
+      flex:1;padding:7px 0;border:none;cursor:pointer;
+      font-size:10px;font-weight:700;letter-spacing:1px;
+      background:transparent;color:var(--dim);transition:.2s;font-family:inherit;
+      border-bottom:2px solid transparent;
+    }
+    .yt-tab.active{color:var(--amber);border-bottom-color:var(--amber);}
+    .yt-tab:not(.active):hover{color:var(--text);}
+
+    .yt-frame-wrap{flex:1;position:relative;min-height:0;}
+    .yt-frame-wrap iframe{
+      position:absolute;inset:0;width:100%;height:100%;border:none;display:block;
+    }
+    .yt-ph{
+      position:absolute;inset:0;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:12px;background:#020509;
+    }
+    .yt-ph-icon{
+      width:44px;height:44px;border-radius:50%;background:rgba(255,170,0,.08);
+      border:1px solid rgba(255,170,0,.2);display:grid;place-items:center;font-size:18px;
+    }
+    .yt-ph-txt{color:var(--dim);font-size:11px;text-align:center;line-height:1.7;}
+    .yt-ph-link{
+      color:var(--amber);font-size:10px;text-decoration:none;
+      border:1px solid rgba(255,170,0,.3);padding:4px 14px;border-radius:20px;
+      transition:.2s;letter-spacing:.5px;
+    }
+    .yt-ph-link:hover{background:rgba(255,170,0,.1);}
+
+    /* Right column - summary feed */
+    .right-col{
+      flex:1;overflow-y:auto;min-height:0;
+      scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+    }
+    .right-col::-webkit-scrollbar{width:3px;}
+    .right-col::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+    /* Channel section */
+    .ch-section{margin-bottom:4px;}
+    .ch-section-hdr{
+      position:sticky;top:0;z-index:5;
+      padding:8px 14px;display:flex;align-items:center;gap:8px;
+      background:var(--bg3);border-bottom:1px solid var(--border);
+    }
+    .ch-bar{width:3px;height:16px;border-radius:2px;flex-shrink:0;}
+    .ch-name{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;}
+    .ch-count{font-size:9px;color:var(--dim);margin-left:auto;}
+
+    /* Summary accordion item */
+    .sum-item{border-bottom:1px solid rgba(22,32,53,.6);}
+    .sum-hdr{
+      padding:10px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:10px;
+      transition:background .15s;
+    }
+    .sum-hdr:hover{background:rgba(255,255,255,.025);}
+    .sum-meta{flex-shrink:0;display:flex;flex-direction:column;gap:2px;padding-top:1px;}
+    .sum-date{font-size:9px;color:var(--dim);font-family:'Courier New',monospace;}
+    .sum-ttl{font-size:14px;font-weight:600;color:#d0e0f0;flex:1;line-height:1.4;}
+    .sum-chev{color:var(--dim);font-size:10px;flex-shrink:0;padding-top:3px;transition:.2s;}
+    .sum-hdr:hover .sum-chev{color:var(--text);}
+
+    .sum-body{
+      display:none;padding:0 14px 14px 14px;
+      border-top:1px solid rgba(22,32,53,.4);
+      background:rgba(0,0,0,.2);
+    }
+    .sum-body.open{display:block;}
+
+    /* Summary content sections */
+    .s-block{margin-top:10px;}
+    .s-label{
+      font-size:10px;font-weight:700;letter-spacing:1.5px;margin-bottom:5px;
+      display:flex;align-items:center;gap:5px;
+    }
+    .s-label::after{content:'';flex:1;height:1px;background:var(--border);opacity:.5;}
+    .s-text{font-size:13px;line-height:1.75;color:#9ab0c4;}
+    .s-list{list-style:none;padding:0;}
+    .s-list li{
+      font-size:13px;line-height:1.7;color:#9ab0c4;
+      padding:1px 0 1px 14px;position:relative;
+    }
+    .s-list li::before{content:'•';position:absolute;left:2px;color:var(--dim);}
+    .sum-footer{margin-top:10px;display:flex;align-items:center;justify-content:flex-end;gap:8px;}
+    .sum-link{
+      font-size:10px;color:var(--accent);text-decoration:none;opacity:.7;
+      letter-spacing:.5px;transition:.15s;
+    }
+    .sum-link:hover{opacity:1;}
+
+    .sum-empty-ch{
+      padding:20px 14px;color:var(--dim);font-size:11px;
+      text-align:center;line-height:1.8;
+    }
+
+    /* ══════════════════════════════════════
+       ARCHIVE TAB
+    ══════════════════════════════════════ */
+    .arch-layout{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+    .arch-filters{
+      flex-shrink:0;padding:10px 14px;
+      background:var(--bg3);border-bottom:1px solid var(--border);
+      display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+    }
+    .arch-search{
+      flex:1;min-width:180px;background:rgba(0,0,0,.4);
+      border:1px solid var(--border);color:var(--text);
+      padding:6px 12px;border-radius:4px;font-size:12px;font-family:inherit;
+    }
+    .arch-search:focus{outline:none;border-color:var(--accent);}
+    .arch-search::placeholder{color:var(--dim);}
+    .arch-sel{
+      background:rgba(0,0,0,.4);border:1px solid var(--border);
+      color:var(--text);padding:6px 10px;border-radius:4px;
+      font-size:11px;font-family:inherit;cursor:pointer;
+    }
+    .arch-sel:focus{outline:none;border-color:var(--accent);}
+    .arch-stat{font-size:10px;color:var(--dim);margin-left:auto;white-space:nowrap;}
+
+    .arch-list{flex:1;overflow-y:auto;padding:8px 0;
+      scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+    .arch-list::-webkit-scrollbar{width:4px;}
+    .arch-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+    /* Archive item */
+    .arch-item{
+      margin:0 10px 6px;border-radius:5px;
+      background:var(--bg2);border:1px solid var(--border);overflow:hidden;
+    }
+    .arch-item-hdr{
+      padding:12px 16px;cursor:pointer;display:flex;align-items:flex-start;gap:10px;
+      transition:background .15s;
+    }
+    .arch-item-hdr:hover{background:rgba(255,255,255,.025);}
+    .arch-left{flex-shrink:0;display:flex;flex-direction:column;gap:4px;min-width:80px;}
+    .arch-date{font-size:9px;color:var(--dim);font-family:'Courier New',monospace;}
+    .arch-ch-badge{
+      display:inline-block;font-size:9px;font-weight:700;letter-spacing:.5px;
+      padding:2px 8px;border-radius:10px;width:fit-content;
+    }
+    .arch-ttl{font-size:14px;font-weight:600;color:#d0e0f0;flex:1;line-height:1.4;}
+    .arch-chev{color:var(--dim);font-size:10px;flex-shrink:0;padding-top:2px;}
+
+    .arch-body{
+      display:none;padding:0 16px 14px;
+      border-top:1px solid var(--border);
+      background:rgba(0,0,0,.15);
+    }
+    .arch-body.open{display:block;}
+    .arch-footer{
+      margin-top:12px;display:flex;align-items:center;justify-content:flex-end;gap:8px;
+    }
+    .copy-btn{
+      background:transparent;border:1px solid var(--border);color:var(--dim);
+      padding:4px 12px;border-radius:3px;font-size:10px;cursor:pointer;
+      letter-spacing:.5px;transition:.2s;font-family:inherit;
+    }
+    .copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+    .arch-empty{
+      padding:60px 20px;text-align:center;color:var(--dim);font-size:12px;line-height:2;
+    }
+
+    /* ── Modal ── */
+    .overlay{
+      display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);
+      z-index:200;align-items:center;justify-content:center;
+    }
+    .overlay.open{display:flex;}
+    .modal{
+      background:#0a1020;border:1px solid var(--border);border-radius:8px;
+      padding:24px;width:440px;max-width:92vw;
+    }
+    .modal h2{color:var(--accent);font-size:12px;letter-spacing:2px;margin-bottom:16px;}
+    .modal .hint{font-size:11px;color:var(--dim);margin-bottom:12px;line-height:1.7;}
+    .modal code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:3px;font-size:10px;}
+    .form-row{margin-bottom:11px;}
+    .form-row label{display:block;font-size:10px;color:var(--dim);letter-spacing:1px;margin-bottom:4px;}
+    .form-row input{
+      width:100%;background:rgba(0,0,0,.5);border:1px solid var(--border);
+      color:var(--text);padding:7px 10px;border-radius:4px;
+      font-size:12px;font-family:'Courier New',monospace;
+    }
+    .form-row input:focus{outline:none;border-color:var(--accent);}
+    .mdivider{border:none;border-top:1px solid var(--border);margin:14px 0;}
+    .mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+    .btn{padding:7px 18px;border-radius:4px;font-size:11px;cursor:pointer;border:none;font-family:inherit;}
+    .btn-ok{background:var(--accent);color:#000;font-weight:700;}
+    .btn-cancel{background:transparent;border:1px solid var(--border);color:var(--dim);}
+
+    /* Spinner */
+    .spin-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:var(--dim);font-size:11px;}
+    .spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg);}}
+  </style>
+</head>
+<body>
+
+<!-- ════ HEADER ════ -->
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="live-badge">
+      <div class="live-pulse"></div>LIVE
+    </div>
+    <div class="hdr-title">財經新聞監控中心</div>
+    <div class="hdr-sep"></div>
+    <div class="tab-btns">
+      <button class="tab-btn active" onclick="switchTab('live',this)">&#9654; LIVE</button>
+      <button class="tab-btn"        onclick="switchTab('archive',this)">&#9776; ARCHIVE</button>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-stat" id="rss-count"></span>
+    <span id="clock">--:--:--</span>
+    <button class="cfg-btn" onclick="openModal()">&#9881;</button>
+  </div>
+</div>
+
+<!-- ════ TICKER ════ -->
+<div class="ticker">
+  <div class="ticker-tag">NEWS</div>
+  <div class="ticker-body">
+    <div class="ticker-track" id="ticker-track">
+      <div class="tick-i"><b>▶</b>財經新聞監控系統載入中...</div>
+      <div class="tick-i"><b>▶</b>財經新聞監控系統載入中...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ LIVE TAB ════ -->
+<div class="tab-content active" id="tab-live">
+  <div class="live-layout">
+
+    <!-- ── Left col ── -->
+    <div class="left-col">
+
+      <!-- 三立 + TVBS 小格並排 -->
+      <div class="news-row">
+        <div class="vpanel" style="--panel-top:var(--red)">
+          <div class="plabel"><span class="pdot live"></span><span id="lbl-set">三立 LIVE</span></div>
+          <iframe id="if-set"
+            src="https://www.youtube.com/embed/QsGswQvRmtU?autoplay=1&mute=1"
+            allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
+            allowfullscreen></iframe>
+        </div>
+        <div class="vpanel" style="--panel-top:var(--red)">
+          <div class="plabel"><span class="pdot live"></span><span id="lbl-tvbs">TVBS LIVE</span></div>
+          <iframe id="if-tvbs"
+            src="https://www.youtube.com/embed/m_dhMSvUCIc?autoplay=1&mute=1"
+            allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
+            allowfullscreen></iframe>
+        </div>
+      </div>
+
+      <!-- 財經 YT 切換 -->
+      <div class="yt-area vpanel" style="--panel-top:var(--amber)">
+        <div class="yt-tabs">
+          <button class="yt-tab active" onclick="switchYT('leon',this)">&#9654; Leon888</button>
+          <button class="yt-tab"        onclick="switchYT('biz',this)">&#9654; 非凡商業</button>
+          <button class="yt-tab"        onclick="switchYT('stock',this)">&#9654; 非凡股市</button>
+          <button class="yt-tab"        onclick="switchYT('storm',this)">&#9654; 風傳媒</button>
+        </div>
+        <div class="yt-frame-wrap">
+          <iframe id="if-leon"  src="about:blank" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>
+          <iframe id="if-biz"   src="about:blank" style="display:none" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>
+          <iframe id="if-stock" src="about:blank" style="display:none" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>
+          <iframe id="if-storm" src="about:blank" style="display:none" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe>
+          <div class="yt-ph" id="ph-leon">
+            <div class="yt-ph-icon">&#9654;</div>
+            <div class="yt-ph-txt">尚無影片<br><span style="font-size:9px">請執行 fetch_summaries.py</span></div>
+            <a href="https://www.youtube.com/@leon888" target="_blank" class="yt-ph-link">前往頻道</a>
+          </div>
+          <div class="yt-ph" id="ph-biz" style="display:none">
+            <div class="yt-ph-icon">&#9654;</div>
+            <div class="yt-ph-txt">尚無影片<br><span style="font-size:9px">請執行 fetch_summaries.py</span></div>
+            <a href="https://www.youtube.com/@ustvbiz" target="_blank" class="yt-ph-link">前往頻道</a>
+          </div>
+          <div class="yt-ph" id="ph-stock" style="display:none">
+            <div class="yt-ph-icon">&#9654;</div>
+            <div class="yt-ph-txt">尚無影片<br><span style="font-size:9px">請執行 fetch_summaries.py</span></div>
+            <a href="https://www.youtube.com/@ustvstockonline" target="_blank" class="yt-ph-link">前往頻道</a>
+          </div>
+          <div class="yt-ph" id="ph-storm" style="display:none">
+            <div class="yt-ph-icon">&#9654;</div>
+            <div class="yt-ph-txt">尚無影片<br><span style="font-size:9px">請執行 fetch_summaries.py</span></div>
+            <a href="https://www.youtube.com/@stormmedia" target="_blank" class="yt-ph-link">前往頻道</a>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left-col -->
+
+    <!-- ── Right col: summary feed ── -->
+    <div class="right-col" id="sum-feed">
+      <div class="spin-wrap"><div class="spinner"></div>載入摘要中...</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════ ARCHIVE TAB ════ -->
+<div class="tab-content" id="tab-archive">
+  <div class="arch-layout">
+    <div class="arch-filters">
+      <input class="arch-search" id="arch-q"       type="text"  placeholder="&#128269; 搜尋標題或內容..." oninput="renderArchive()">
+      <select class="arch-sel"   id="arch-channel"              onchange="renderArchive()">
+        <option value="">全部頻道</option>
+      </select>
+      <select class="arch-sel"   id="arch-month"                onchange="renderArchive()">
+        <option value="">全部月份</option>
+      </select>
+      <span class="arch-stat" id="arch-stat">0 筆</span>
+    </div>
+    <div class="arch-list" id="arch-list">
+      <div class="arch-empty">尚無摘要資料<br><span style="font-size:10px">請執行 fetch_summaries.py</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL ════ -->
+<div class="overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2>&#9881; CHANNEL CONFIG</h2>
+    <p class="hint">修改直播 Channel ID（UC 開頭）或 Video ID（11位）。</p>
+    <div class="form-row">
+      <label>三立新聞 CHANNEL ID</label>
+      <input id="cfg-set"  value="UC2TuODJhC03pLgd6MpWP0iw">
+    </div>
+    <div class="form-row">
+      <label>TVBS 直播 VIDEO ID</label>
+      <input id="cfg-tvbs" value="m_dhMSvUCIc">
+    </div>
+    <hr class="mdivider">
+    <p class="hint">&#9432; 財經摘要由 <code>fetch_summaries.py</code> 產生，<br>執行後重新整理頁面即可看到最新摘要。</p>
+    <div class="mbtns">
+      <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn btn-ok"     onclick="applyConfig()">套用</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+// State
+// ══════════════════════════════════════════════════
+const REFRESH = 5 * 60 * 1000;
+
+let allSummaries = [];
+let activeYT     = 'leon';
+const ALL_YT     = ['leon','biz','stock','storm'];
+const ytLoaded   = { leon:false, biz:false, stock:false, storm:false };
+
+// Channel display config
+const CH_CFG = {
+  leon:  { color: 'var(--leon-c)', label: 'Leon888 李永年' },
+  biz:   { color: 'var(--green)',  label: '非凡商業台' },
+  stock: { color: 'var(--purple)', label: '非凡股市現場' },
+  storm: { color: '#ff6b35',       label: '風傳媒財經' },
+};
+
+function chKey(channelName) {
+  if (!channelName) return 'other';
+  const n = channelName;
+  if (n.includes('Leon') || n.includes('leon')) return 'leon';
+  if (n.includes('非凡商業')) return 'biz';
+  if (n.includes('非凡股市')) return 'stock';
+  if (n.includes('風傳媒') || n.includes('Storm')) return 'storm';
+  return 'other';
+}
+
+// ══════════════════════════════════════════════════
+// Clock
+// ══════════════════════════════════════════════════
+(function tickClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('zh-TW',
+      { timeZone:'Asia/Taipei', hour12:false,
+        hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  setTimeout(tickClock, 1000);
+})();
+
+// ══════════════════════════════════════════════════
+// Tab switching
+// ══════════════════════════════════════════════════
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════
+// 本地 news_ticker.json → Ticker
+// ══════════════════════════════════════════════════
+async function fetchTicker() {
+  try {
+    const res = await fetch('news_ticker.json?' + Date.now(), { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return;
+    const items = await res.json();
+    if (!items.length) return;
+    document.getElementById('rss-count').textContent = items.length + ' 則新聞';
+    const html = items.map(i =>
+      `<div class="tick-i"><b>${esc(i.source||'NEWS')}</b>${esc(i.title)}</div>`
+    ).join('');
+    document.getElementById('ticker-track').innerHTML = html + html;
+  } catch { /* 尚未生成 news_ticker.json，保留預設文字 */ }
+}
+
+// ══════════════════════════════════════════════════
+// Helpers
+// ══════════════════════════════════════════════════
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function parseSummary(raw) {
+  // Parse the structured text into sections
+  const sections = { core: '', points: [], invest: '' };
+  const lines = raw.split('\n');
+  let cur = null;
+  for (const line of lines) {
+    const l = line.trim();
+    if (l.includes('核心主題')) { cur = 'core'; continue; }
+    if (l.includes('關鍵重點')) { cur = 'points'; continue; }
+    if (l.includes('投資啟示')) { cur = 'invest'; continue; }
+    if (!l) continue;
+    if (cur === 'core')   sections.core += l + ' ';
+    if (cur === 'points') { const t = l.replace(/^[•·\-\*]\s*/,''); if(t) sections.points.push(t); }
+    if (cur === 'invest') sections.invest += l + ' ';
+  }
+  // Fallback: if parsing fails, show raw
+  if (!sections.core && !sections.points.length && !sections.invest) {
+    sections.raw = raw;
+  }
+  return sections;
+}
+
+function renderSections(parsed) {
+  if (parsed.raw) {
+    return `<div class="s-text" style="margin-top:10px">${esc(parsed.raw)}</div>`;
+  }
+  let html = '';
+  if (parsed.core) html += `
+    <div class="s-block">
+      <div class="s-label" style="color:var(--accent)">核心主題</div>
+      <div class="s-text">${esc(parsed.core.trim())}</div>
+    </div>`;
+  if (parsed.points.length) html += `
+    <div class="s-block">
+      <div class="s-label" style="color:var(--amber)">關鍵重點</div>
+      <ul class="s-list">${parsed.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+    </div>`;
+  if (parsed.invest) html += `
+    <div class="s-block">
+      <div class="s-label" style="color:var(--green)">投資啟示</div>
+      <div class="s-text">${esc(parsed.invest.trim())}</div>
+    </div>`;
+  return html;
+}
+
+// ══════════════════════════════════════════════════
+// Load summaries
+// ══════════════════════════════════════════════════
+async function loadSummaries() {
+  try {
+    const res = await fetch('summaries.json?' + Date.now(), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error();
+    allSummaries = await res.json();
+    renderLiveFeed();
+    renderArchive();
+    initFinancePanels();
+    buildFilters();
+  } catch {
+    allSummaries = [];
+    document.getElementById('sum-feed').innerHTML = `
+      <div class="spin-wrap" style="color:var(--dim);gap:6px">
+        尚無摘要資料<br>
+        <span style="font-size:10px;line-height:2;opacity:.6">
+          1. 填入 .env（API Keys）<br>
+          2. pip install -r requirements.txt<br>
+          3. python fetch_summaries.py<br>
+          4. python -m http.server 8080
+        </span>
+      </div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════
+// LIVE: render grouped summary feed
+// ══════════════════════════════════════════════════
+function renderLiveFeed() {
+  const feed = document.getElementById('sum-feed');
+  if (!allSummaries.length) {
+    feed.innerHTML = `<div class="sum-empty-ch">尚無摘要資料</div>`;
+    return;
+  }
+
+  // Group by channel key
+  const groups = {};
+  allSummaries.forEach(s => {
+    const k = chKey(s.channel);
+    if (!groups[k]) groups[k] = [];
+    groups[k].push(s);
+  });
+
+  const ORDER = ['leon','biz','stock','storm','other'];
+  let html = '';
+  let globalIdx = 0;
+
+  ORDER.forEach(key => {
+    const items = groups[key];
+    if (!items) return;
+    const cfg  = CH_CFG[key] || { color:'var(--accent)', label:'其他' };
+    const count = items.length;
+
+    html += `
+      <div class="ch-section" id="section-${key}">
+        <div class="ch-section-hdr">
+          <div class="ch-bar" style="background:${cfg.color}"></div>
+          <div class="ch-name" style="color:${cfg.color}">${esc(cfg.label)}</div>
+          <div class="ch-count">${count} 筆</div>
+        </div>`;
+
+    items.forEach(s => {
+      const i = globalIdx++;
+      const parsed = parseSummary(s.summary || '');
+      html += `
+        <div class="sum-item">
+          <div class="sum-hdr" onclick="toggleSum('ls${i}')">
+            <div class="sum-meta">
+              <div class="sum-date">${esc(s.date||'')}</div>
+            </div>
+            <div class="sum-ttl">${esc(s.title||'')}</div>
+            <div class="sum-chev" id="lchev${i}">&#9660;</div>
+          </div>
+          <div class="sum-body" id="ls${i}">
+            ${renderSections(parsed)}
+            <div class="sum-footer">
+              <a href="${esc(s.url||'#')}" target="_blank" class="sum-link">&#9654; 觀看影片</a>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    html += `</div>`;
+  });
+
+  feed.innerHTML = html;
+}
+
+function toggleSum(id) {
+  const body = document.getElementById(id);
+  if (!body) return;
+  const open = body.classList.toggle('open');
+  // find chevron
+  const chev = document.getElementById('lchev' + id.replace('ls',''));
+  if (chev) chev.innerHTML = open ? '&#9650;' : '&#9660;';
+}
+
+// ══════════════════════════════════════════════════
+// YT panel switching + scroll sync
+// ══════════════════════════════════════════════════
+function switchYT(channel, btn) {
+  activeYT = channel;
+
+  // Toggle tabs
+  document.querySelectorAll('.yt-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Show/hide iframes and placeholders
+  ALL_YT.forEach(id => {
+    const isActive = id === channel;
+    const iframe = document.getElementById('if-' + id);
+    const ph     = document.getElementById('ph-' + id);
+    if (ytLoaded[id]) {
+      iframe.style.display = isActive ? 'block' : 'none';
+      ph.style.display = 'none';
+    } else {
+      iframe.style.display = 'none';
+      ph.style.display = isActive ? 'flex' : 'none';
+    }
+  });
+
+  // Scroll summary feed to channel section
+  const section = document.getElementById('section-' + channel);
+  const feed    = document.getElementById('sum-feed');
+  if (section && feed) {
+    feed.scrollTo({ top: section.offsetTop, behavior: 'smooth' });
+  }
+}
+
+function initFinancePanels() {
+  ALL_YT.forEach(key => {
+    const s = allSummaries.find(s => chKey(s.channel) === key);
+    if (s) embedYT(key, s.video_id, s.title);
+  });
+}
+
+async function loadChannelLatest() {
+  try {
+    const res = await fetch('channel_latest.json?' + Date.now(), { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return;
+    const d = await res.json();
+    // Only embed channels that aren't already loaded from summaries
+    ALL_YT.forEach(key => {
+      if (!ytLoaded[key] && d[key]?.video_id) {
+        embedYT(key, d[key].video_id, d[key].title);
+      }
+    });
+  } catch { /* ok */ }
+}
+
+function embedYT(id, videoId, title) {
+  if (!videoId) return;
+  const iframe = document.getElementById('if-' + id);
+  const ph     = document.getElementById('ph-' + id);
+  iframe.src = `https://www.youtube.com/embed/${esc(videoId)}?autoplay=0`;
+  ytLoaded[id] = true;
+  if (activeYT === id) {
+    iframe.style.display = 'block';
+    ph.style.display = 'none';
+  }
+  // Update tab label with short title
+  const idx = ALL_YT.indexOf(id);
+  const tabs = document.querySelectorAll('.yt-tab');
+  if (idx >= 0 && tabs[idx] && title) {
+    const short = title.length > 14 ? title.slice(0,14) + '…' : title;
+    tabs[idx].textContent = '▶ ' + short;
+  }
+}
+
+// ══════════════════════════════════════════════════
+// ARCHIVE
+// ══════════════════════════════════════════════════
+function buildFilters() {
+  // Channel options
+  const channels = [...new Set(allSummaries.map(s => s.channel).filter(Boolean))].sort();
+  const chSel = document.getElementById('arch-channel');
+  chSel.innerHTML = '<option value="">全部頻道</option>' +
+    channels.map(c => `<option value="${c}">${c}</option>`).join('');
+
+  // Month options
+  const months = [...new Set(allSummaries.map(s => (s.date||'').slice(0,7)).filter(Boolean))]
+    .sort().reverse();
+  const moSel = document.getElementById('arch-month');
+  moSel.innerHTML = '<option value="">全部月份</option>' +
+    months.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+function renderArchive() {
+  const q       = (document.getElementById('arch-q')?.value || '').toLowerCase().trim();
+  const channel = document.getElementById('arch-channel')?.value || '';
+  const month   = document.getElementById('arch-month')?.value || '';
+
+  let filtered = allSummaries.filter(s => {
+    if (channel && s.channel !== channel) return false;
+    if (month   && !(s.date||'').startsWith(month)) return false;
+    if (q && !s.title?.toLowerCase().includes(q) && !s.summary?.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('arch-stat').textContent = filtered.length + ' 筆';
+  const list = document.getElementById('arch-list');
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="arch-empty">沒有符合條件的紀錄</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map((s, i) => {
+    const key    = chKey(s.channel);
+    const cfg    = CH_CFG[key] || { color:'var(--accent)', label: s.channel||'其他' };
+    const parsed = parseSummary(s.summary || '');
+    const fullText = [
+      s.title,
+      s.date,
+      s.channel,
+      `【核心主題】${parsed.core||''}`,
+      `【關鍵重點】${parsed.points.join(' ')}`,
+      `【投資啟示】${parsed.invest||''}`,
+    ].join('\n');
+
+    return `
+      <div class="arch-item">
+        <div class="arch-item-hdr" onclick="toggleArch('ab${i}','achev${i}')">
+          <div class="arch-left">
+            <div class="arch-date">${esc(s.date||'')}</div>
+            <div class="arch-ch-badge"
+              style="background:${cfg.color}22;color:${cfg.color};border:1px solid ${cfg.color}44">
+              ${esc(cfg.label)}
+            </div>
+          </div>
+          <div class="arch-ttl">${esc(s.title||'')}</div>
+          <div class="arch-chev" id="achev${i}">&#9660;</div>
+        </div>
+        <div class="arch-body" id="ab${i}">
+          ${renderSections(parsed)}
+          <div class="arch-footer">
+            <button class="copy-btn" onclick="copyText(${JSON.stringify(fullText)},this)">
+              &#128203; 複製摘要
+            </button>
+            <a href="${esc(s.url||'#')}" target="_blank" class="sum-link">&#9654; 觀看影片</a>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleArch(bodyId, chevId) {
+  const body = document.getElementById(bodyId);
+  const chev = document.getElementById(chevId);
+  if (!body) return;
+  const open = body.classList.toggle('open');
+  if (chev) chev.innerHTML = open ? '&#9650;' : '&#9660;';
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ 已複製';
+    setTimeout(() => { btn.textContent = '📋 複製摘要'; }, 1600);
+  });
+}
+
+// ══════════════════════════════════════════════════
+// Live channels (from live_channels.json)
+// ══════════════════════════════════════════════════
+async function initLiveChannels() {
+  try {
+    const res = await fetch('live_channels.json?' + Date.now(), { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) throw new Error();
+    const d = await res.json();
+    if (d.set?.video_id)  setLive('if-set',  'lbl-set',  d.set.video_id,  '三立 LIVE');
+    if (d.tvbs?.video_id) setLive('if-tvbs', 'lbl-tvbs', d.tvbs.video_id, 'TVBS LIVE');
+  } catch { /* keep default */ }
+}
+
+function setLive(iframeId, lblId, id, label) {
+  const src = id.length === 11
+    ? `https://www.youtube.com/embed/${id}?autoplay=1&mute=1`
+    : `https://www.youtube.com/embed/live_stream?channel=${id}&autoplay=1&mute=1`;
+  document.getElementById(iframeId).src = src;
+  document.getElementById(lblId).textContent = label;
+}
+
+// ══════════════════════════════════════════════════
+// Modal
+// ══════════════════════════════════════════════════
+function openModal()  { document.getElementById('modal').classList.add('open'); }
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function applyConfig() {
+  const sv = document.getElementById('cfg-set').value.trim();
+  const tv = document.getElementById('cfg-tvbs').value.trim();
+  if (sv) setLive('if-set',  'lbl-set',  sv, '三立 LIVE');
+  if (tv) setLive('if-tvbs', 'lbl-tvbs', tv, 'TVBS LIVE');
+  closeModal();
+}
+
+// ══════════════════════════════════════════════════
+// Init
+// ══════════════════════════════════════════════════
+fetchTicker();
+setInterval(fetchTicker, REFRESH);
+loadSummaries().then(loadChannelLatest);
+initLiveChannels();
+setInterval(initLiveChannels, 30 * 60 * 1000);
+</script>
+</body>
+</html>
